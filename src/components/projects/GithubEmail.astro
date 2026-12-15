@@ -35,13 +35,14 @@
     </div>
 </div>
 
-<script is:inline type="module">
-    const form = document.getElementById('github-email-form');
-    const input = document.getElementById('github-username');
-    const submit = document.getElementById('github-email-submit');
-    const errorDiv = document.getElementById('github-email-error');
-    const resultDiv = document.getElementById('github-email-result');
-    const resultOutput = document.getElementById('github-email-output');
+<script>
+    import { track } from '../../scripts/analytics'
+    const form = document.getElementById('github-email-form')!;
+    const input = document.querySelector<HTMLInputElement>('#github-username')!;
+    const submit = document.querySelector<HTMLButtonElement>('#github-email-submit')!;
+    const errorDiv = document.getElementById('github-email-error')!;
+    const resultDiv = document.getElementById('github-email-result')!;
+    const resultOutput = document.getElementById('github-email-output')!;
 
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -60,16 +61,21 @@
             return;
         }
 
+        track('github_email_lookup');
+
         try {
             const res = await fetch(`https://api.elliott.diy/v1/github/emails?name=${encodeURIComponent(name)}`);
             if (!res.ok) throw new Error('API error');
             const data = await res.json();
+            track('github_email_result', {
+                count: Array.isArray(data.emails) ? data.emails.length : 0
+            });
 
             if (data.emails && Array.isArray(data.emails) && data.emails.length > 0) {
                 resultOutput.innerHTML = `
           <p class="font-medium">Emails found:</p>
           <ul class="list-disc list-inside space-y-1">
-            ${data.emails.map(email => `<li>${email}</li>`).join('')}
+            ${data.emails.map((email: string) => `<li>${email}</li>`).join('')}
           </ul>
         `;
             } else {
@@ -78,6 +84,7 @@
 
             resultDiv.classList.remove('hidden');
         } catch {
+            track('github_email_error');
             errorDiv.textContent = 'Failed to fetch email. Please try again later.';
             errorDiv.classList.remove('hidden');
         } finally {
