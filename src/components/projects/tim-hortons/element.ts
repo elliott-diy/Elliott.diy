@@ -1,5 +1,8 @@
 import dataUrl from './challenges.json?url'
 import { findChallenges, getBoard, getWords, type Challenge } from './solver'
+import { track } from '../../../scripts/analytics'
+
+type SearchMethod = 'level' | 'letters' | 'navigation' | 'dropdown'
 
 // One download shared by every embed; a failed request can be retried.
 let dataRequest: Promise<Challenge[]> | undefined
@@ -67,7 +70,7 @@ class TimsWordSolver extends HTMLElement {
             })
         }
 
-        const render = (challenge: Challenge, all: Challenge[]) => {
+        const render = (challenge: Challenge, all: Challenge[], method: SearchMethod) => {
             const answers = getWords(challenge)
             resetCopy()
             input.removeAttribute('aria-invalid')
@@ -111,6 +114,7 @@ class TimsWordSolver extends HTMLElement {
             }))
             selectedWord = undefined
             announce(`Level ${level}. ${answers.length} answers found.`)
+            track('level_solved', { level, method, answer_count: answers.length })
         }
 
         const withData = async (action: (all: Challenge[]) => void) => {
@@ -131,17 +135,28 @@ class TimsWordSolver extends HTMLElement {
 
         this.querySelector('form')!.addEventListener('submit', event => {
             event.preventDefault()
-            const query = input.value
+            if (busy) return
+            const query = input.value.trim()
+            const method = /^\d+$/.test(query) ? 'level' : 'letters'
+            const requestedLevel = Number(query)
+            const properties = {
+                method,
+                ...(method === 'level' && Number.isSafeInteger(requestedLevel)
+                    ? { level: requestedLevel }
+                    : {})
+            }
+            track('level_search', properties)
             void withData(all => {
                 const found = findChallenges(all, query)
                 matches.hidden = found.length < 2
                 select.replaceChildren(...found.map(challenge => new Option(`Level ${challenge.id} · ${challenge.letters}`, String(challenge.id))))
                 if (!found.length) {
+                    track('level_not_found', properties)
                     input.setAttribute('aria-invalid', 'true')
                     announce(`No matching challenge. Enter a level from ${all[0].id}–${all.at(-1)!.id} or all the puzzle’s letters.`, true)
                     return
                 }
-                render(found[0], all)
+                render(found[0], all, method)
                 if (found.length > 1) announce(`${found.length} matching levels. Showing level ${found[0].id}.`)
             })
         }, { signal })
@@ -151,7 +166,7 @@ class TimsWordSolver extends HTMLElement {
             const challenge = all[index + offset]
             if (challenge) {
                 matches.hidden = true
-                render(challenge, all)
+                render(challenge, all, 'navigation')
             } else {
                 announce(`Already at the ${offset < 0 ? 'first' : 'last'} level.`)
             }
@@ -160,7 +175,7 @@ class TimsWordSolver extends HTMLElement {
         next.addEventListener('click', () => move(1), { signal })
         select.addEventListener('change', () => {
             const id = Number(select.value)
-            void withData(all => render(all.find(challenge => challenge.id === id)!, all))
+            void withData(all => render(all.find(challenge => challenge.id === id)!, all, 'dropdown'))
         }, { signal })
         words.addEventListener('click', event => {
             const button = (event.target as Element).closest<HTMLButtonElement>('button[data-word]')
@@ -186,11 +201,25 @@ class TimsWordSolver extends HTMLElement {
                 if (signal.aborted || revision !== copyRevision) return
                 setCopied(true)
                 announce('Answers copied.')
+                track('answers_copied', { level })
                 copyTimer = setTimeout(() => setCopied(false), 2000)
             } catch {
                 if (!signal.aborted && revision === copyRevision) announce('Could not copy. Select and copy the answer words instead.', true)
             }
         }, { signal })
+
+        if (/^\/projects\/tims-solver\/?$/.test(location.pathname)) {
+            const hash = location.hash.slice(1)
+            const requestedLevel = Number(hash)
+            if (/^\d+$/.test(hash) && Number.isSafeInteger(requestedLevel)) {
+                const report = () => track('deep_link_open', { level: requestedLevel })
+                if (document.readyState === 'complete') {
+                    report()
+                } else {
+                    window.addEventListener('load', report, { once: true, signal })
+                }
+            }
+        }
     }
 
     disconnectedCallback() {
