@@ -2,7 +2,7 @@ import dataUrl from './challenges.json?url'
 import { findChallenges, getBoard, getWords, type Challenge } from './solver'
 import { track } from '../../../scripts/analytics'
 
-type SearchMethod = 'level' | 'letters' | 'navigation' | 'dropdown' | 'deep_link' | 'restore'
+type SearchMethod = 'level' | 'letters' | 'navigation' | 'dropdown' | 'restore'
 
 const progressKey = 'tims-solver:last-level'
 
@@ -95,13 +95,6 @@ class TimsWordSolver extends HTMLElement {
             })
         }
 
-        // Automatic link events may fire before the deferred Umami loader.
-        const trackAfterLoad = (event: string, data: Record<string, string | number>) => {
-            const report = () => track(event, data)
-            if (document.readyState === 'complete') report()
-            else window.addEventListener('load', report, { once: true, signal })
-        }
-
         const render = (challenge: Challenge, all: Challenge[], method: SearchMethod) => {
             const answers = getWords(challenge)
             resetCopy()
@@ -149,9 +142,7 @@ class TimsWordSolver extends HTMLElement {
             if (standalone && method !== 'restore') saveProgress(level)
             // A locally restored view is not a new user-initiated solve.
             // Keep the stored level on-device until the user interacts.
-            if (method === 'deep_link') {
-                trackAfterLoad('level_solved', { level, method, answer_count: answers.length })
-            } else if (method !== 'restore') {
+            if (method !== 'restore') {
                 track('level_solved', { level, method, answer_count: answers.length })
             }
         }
@@ -249,26 +240,13 @@ class TimsWordSolver extends HTMLElement {
         }, { signal })
 
         if (standalone) {
-            const hash = location.hash.slice(1)
-            const hasLevelLink = /^\d+$/.test(hash)
-            const requestedLevel = hasLevelLink ? parseLevel(hash) : readProgress()
-            const method = hasLevelLink ? 'deep_link' : 'restore'
-
-            if (hasLevelLink && requestedLevel === undefined) {
-                announce('Invalid level in the link. Enter a valid level number to continue.', true)
-            } else if (requestedLevel !== undefined && (hasLevelLink || requestedLevel !== level)) {
-                if (hasLevelLink) trackAfterLoad('deep_link_open', { level: requestedLevel })
-
-                // Explicit links take precedence over saved progress. Validate
-                // against the real dataset before rendering or storing a level.
+            const requestedLevel = readProgress()
+            if (requestedLevel !== undefined && requestedLevel !== level) {
                 void withData(all => {
                     const challenge = all.find(({ id }) => id === requestedLevel)
                     if (challenge) {
                         matches.hidden = true
-                        render(challenge, all, method)
-                    } else if (hasLevelLink) {
-                        trackAfterLoad('level_not_found', { level: requestedLevel, method })
-                        announce(`Level ${requestedLevel} was not found. Enter a level from ${all[0].id}–${all.at(-1)!.id}.`, true)
+                        render(challenge, all, 'restore')
                     } else {
                         // A saved level may disappear when the dataset changes.
                         try {
