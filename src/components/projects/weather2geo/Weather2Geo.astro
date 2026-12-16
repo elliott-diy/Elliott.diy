@@ -1,0 +1,76 @@
+---
+import './style.css'
+const conditions=['Clear','Sunny','Mostly clear','Mostly sunny','Partly sunny','Partly cloudy','Mostly cloudy','Cloudy','Overcast','Light rain','Rain','Rain showers','Drizzle','Thunderstorms','Light snow','Snow','Snow showers','Fog','Haze','Mist','Windy']
+---
+<weather-two-geo class="w2g">
+  <noscript>Enable JavaScript to search the city list.</noscript>
+  <form autocomplete="off">
+    <fieldset disabled>
+      <div class="w-fields">
+        <div>
+          <label for="w-temp">Temperature</label>
+          <div class="w-unit">
+            <input id="w-temp" name="temp" type="number" placeholder="Any" step="any" min="-250" max="400" />
+            <select name="unit" aria-label="Temperature unit"><option value="C">°C</option><option value="F">°F</option></select>
+          </div>
+        </div>
+        <div>
+          <label for="w-condition">Condition</label>
+          <input name="condition" list="w-conditions" id="w-condition" placeholder="Any condition" maxlength="80"/>
+          <datalist id="w-conditions">{conditions.map(c=><option value={c}/>)}</datalist>
+        </div>
+        <div>
+          <label for="w-hour">Local hour</label>
+          <select name="hour" id="w-hour" required>{Array.from({length:24},(_,i)=>String(i).padStart(2,'0')).map(h=><option value={h}>{h}:00 – {h}:59</option>)}</select>
+        </div>
+        <div>
+          <label for="w-country">Country</label>
+          <select name="country" id="w-country"><option value="">Worldwide</option></select>
+        </div>
+      </div>
+      <details class="w-options">
+        <summary>Search options <span data-options></span></summary>
+        <div class="w-fields">
+          <div><label for="w-tol">Tolerance (±)</label><input id="w-tol" name="tolerance" type="number" min="0" max="1000" step="any" value="1" required/></div>
+          <div><label for="w-city">City contains</label><input id="w-city" name="city" placeholder="Any name" maxlength="100" /></div>
+          <div><label for="w-distance">Group within (km)</label><input id="w-distance" name="distance" type="number" min="0" max="500" value="15" required/></div>
+          <div><label for="w-minute">Local minute</label><input id="w-minute" name="minute" type="number" min="0" max="59" step="1" placeholder="Any" /></div>
+        </div>
+        <p>Use the exact MSN condition. Leave minutes blank unless the screenshot was just taken.</p>
+      </details>
+    </fieldset>
+    <div class="w-actions">
+      <p data-scope></p>
+      <button class="w-primary" type="submit" disabled>
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <span data-label>Find cities</span>
+      </button>
+    </div>
+  </form>
+  <progress aria-label="Cities checked" hidden></progress>
+  <div class="w-message" role="status" data-message></div>
+  <section aria-label="Search results">
+    <div class="w-results"><h2 data-title>Matches</h2><span data-count></span></div>
+    <div class="w-map" role="group" tabindex="0" aria-label="World map of results. Drag to pan, use plus and minus to zoom, and arrow keys to pan.">
+      <div class="w-map-layer" data-map-layer><div class="w-land"></div></div>
+      <canvas width="1440" height="600" aria-hidden="true"></canvas>
+      <div data-pins></div>
+      <div class="w-map-controls" aria-label="Map controls">
+        <button type="button" data-zoom-in aria-label="Zoom in" title="Zoom in">+</button>
+        <button type="button" data-zoom-out aria-label="Zoom out" title="Zoom out">−</button>
+        <button type="button" data-fit title="Fit all matches">Fit</button>
+        <button type="button" data-reset title="Reset map view">World</button>
+      </div>
+      <div class="w-caption" data-caption></div>
+    </div>
+    <div data-list></div>
+    <div class="w-pagination" data-pages hidden>
+      <button type="button" data-prev>← Previous</button><span data-page aria-live="polite"></span><button type="button" data-more>Next →</button>
+    </div>
+    <details class="w-checked" hidden><summary data-checked></summary><div data-all></div><div class="w-pagination" data-all-pages hidden><button type="button" data-all-prev>← Previous</button><span data-all-page></span><button type="button" data-show>Next →</button></div></details>
+  </section>
+  <footer>MSN Weather · Cached on this device for 15 minutes</footer>
+</weather-two-geo>
+<script>
+  import './client.mjs'
+</script>
