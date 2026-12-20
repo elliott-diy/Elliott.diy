@@ -6,6 +6,7 @@ import tailwind from '@tailwindcss/vite'
 import { satteri } from '@astrojs/markdown-satteri'
 import { hastPlugins, mdastPlugins } from './src/plugins/markdown.ts'
 
+
 // https://astro.build/config
 export default defineConfig({
     site: 'https://elliott.diy',

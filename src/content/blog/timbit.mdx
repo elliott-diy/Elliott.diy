@@ -1,50 +1,111 @@
 ---
-title: "Timbit Tomfoolery: Reverse Engineering the Tim's Word Challenge"
-description: 'Reverse engineering the Tim Hortons Word Challenge, extracting thousands of levels from a Hermes bundle, and turning them into a solver.'
-pubDate: 'October 1, 2026'
+title: 'Timbit Tomfoolery: Reverse Engineering the Tim Hortons Word Challenge'
+description: 'TBF'
+pubDate: 'September 13, 2026'
 tags: ['reverse-engineering', 'research', 'security']
-heroImage: './images/tims.jpg'
 heroImageAlt: 'Tim Hortons Word Challenge reverse engineering write-up cover image'
 ---
-
 import TimHortonsSolver from '../../components/projects/TimHortonsSolver.astro'
 
-## How This Got Out of Hand
+## Intro
+TBD
+## Finding the Word Challenge API
 
-I'm really bad at word games. I'm also very competitive, which became a problem when my friends started playing the Tim Hortons Word Challenge and getting free coffee before me. I could've spent some time actually getting better at the game, but that sounded pretty boring. So instead, I decided to reverse engineer it and write a solver.
+One of the first things I usually do when reverse engineering a mobile app is spin up Proxyman and see what the app is sending and receiving. A fresh launch of the app and playing a single level of the Word Challenge immediately revealed three endpoints the game was hitting.
 
-If you just want the solver and don't care about the reverse engineering part, it has its [own project page](/projects/tims-solver/), or you can [skip to it below](#turning-it-into-a-solver).
+Interestingly, none of these requests were going to the normal Tim Hortons API. Instead, the game was talking to a third-party game provider called Uken, using `backend.prd.word.th.uken.com` as its production API. Once I had the host, I enabled Proxyman's SSL proxying and started digging into the requests. The three endpoints I found were the following:
 
-## Finding the Word Challenge Backend
+| Method | Route                             | Purpose                                                         |
+| ------ | --------------------------------- | --------------------------------------------------------------- |
+| `GET`  | `/api/users/state`                | Gets the current level, inventory, and streak state.            |
+| `GET`  | `/api/users/profile`              | Gets overall Word Challenge statistics.                         |
+| `PUT`  | `/api/progress/daily/levels/{id}` | Updates progress for a completed level and returns any rewards. |
 
-One of the first things I usually do when reverse engineering a mobile app is spin up Proxyman and see what the app is sending and receiving. Launching the app fresh and playing a single level of the Word Challenge immediately revealed the backend the game was talking to.
 
-Interestingly, none of these requests were going to the normal Tim Hortons API. Instead, the game was talking to a third-party game provider called Uken, using `backend.prd.word.th.uken.com` as its API. Once I had the host, I enabled Proxyman's SSL proxying and started digging into the traffic.
+### Updating Level Progress
 
-I wasn't particularly interested in messing with the game's backend, but finding the hostname and a few recognizable strings turned out to be useful later. They gave me some very specific things to search for once I started digging through the Android app.
+The most interesting of the three was the progress endpoint as it was called right when I finished a level. When I completed level 52 it resulted in the following request:
+
+```http
+PUT /api/progress/daily/levels/52
+```
+
+```json
+{
+  "powerupSingleLetterUsed": 0,
+  "powerupMultiLetterUsed": 0,
+  "powerupFullWordUsed": 0,
+  "currentDailyStreak": 2
+}
+```
+
+The response contained the reward for completing the level along with the updated player info:
+
+```json
+{
+  "rewards": [
+    {
+      "type": "powerupSingleLetter",
+      "quantity": 1,
+      "rewardSource": "level"
+    }
+  ],
+  "userState": {
+    "levelGroupsProgress": {
+      "daily": 52
+    },
+    "currentDailyStreak": 2
+  },
+  "userProfile": {
+    "totalLevelsCompleted": 67,
+    "totalTimsRewardsPointsEarned": 30
+  }
+}
+```
+This seems pretty boring on the surface, but it actually reveals a lot about how the game works. The server trusts the client to report that it completed the level and doesn't appear to validate that the puzzle was actually solved. In practice, all it takes to complete a level is a PUT request to the progress endpoint with the next level number and a valid bearer token.
+
+You could automate this and just walk through levels without ever playing them, but that's a pretty lame way to cheat at a word game. It also didn’t explain where the actual puzzle logic or validation lived, which was what I was most interested in.
 
 ## Pulling Apart the Android App
 
-My daily driver is an iPhone, but I personally find IPAs a pain to work with, so when an Android version of an app exists I usually grab that instead. I grabbed the Tim Hortons APK from APKPure and started pulling it apart with JADX and a few basic APK inspection tools.
+My daily driver is an iPhone, but I personally find IPA's a pain to work with, so when an Android version of an app exists I usually grab that instead. Since both versions of the app were shipping the same game logic, there wasn’t much reason to fight with iOS, so I grabbed the APK from APKPure and loaded it into JADX.
 
-JADX itself wasn't especially useful for the Word Challenge logic. Most of what it exposed was the normal Android application structure, resources, configuration, and bundled native code. The more interesting part was sitting in `assets/index.android.bundle`, where the app's React Native JavaScript had been bundled by Metro and compiled to Hermes bytecode.
-
-The Word Challenge also wasn't just a couple of screens bolted directly into the rest of the Tim Hortons code. It appeared to be packaged as a fairly self-contained part of the larger app, even carrying its own `@tim-hortons-ventures/th-word-challenge-app` package name, along with its own Uken backend, game state, puzzle data, and assets. Unfortunately, because the JavaScript bundle had been compiled with Hermes, opening `index.android.bundle` didn't give me a nice pile of readable JavaScript to search through.
-
+When I opened the app in JADX it became pretty clear that the interesting part of the app wasn't  native android code at all. Instead, the app was built mostly with React Native and Expo with the JavaScript source bundled into a single `index.android.bundle` file. Unfortunately for me, opening that bundle didn't give me a nice pile of readable JavaScript to search through, since the app had compiled it to Hermes bytecode.
 ## Hermes Made This Slightly More Annoying
+Because the bundle was compiled to Hermes bytecode, specifically Hermes v98 it meant I couldn't just open index.android.bundle and start reading through the original JavaScript. Instead, I had to use a decompiling and disassembling tool called [hermes-dec](https://github.com/P1sec/hermes-dec) to turn the bytecode into a slightly more useable format.
 
-Because the bundle was compiled to Hermes bytecode, specifically Hermes v98, I couldn't just open `index.android.bundle` and start reading through the original JavaScript. Instead, I used [hermes-dec](https://github.com/P1sec/hermes-dec) to disassemble the bytecode into something I could actually start working with.
+This is also where the earlier Proxyman findings became useful. I already knew the Uken hostname and the routes the Word Challenge was calling, which gives a few very specific strings to search for in the disassembled bundle. Rather than trying to painstakingly understand the entire app, I could find references to things like `backend.prd.word.th.uken.com`, `/users/state`, and `/progress/`, then work backwards from the functions using them.
 
-This is also where the earlier Proxyman findings became useful. I already knew the Uken hostname and had a handful of recognizable strings from the network traffic, which gave me some very specific things to search for in the disassembled bundle. Rather than trying to painstakingly understand the entire app, I could find references to the Word Challenge and work backwards from the functions and modules using them.
+As an example, searching for the `/progress/` and `/levels/` strings led back to a small URL helper in the bytecode:
 
-Searching for those strings led me back to the part of the bundle responsible for the Word Challenge, which gave me a much smaller area to focus on. I could have kept reconstructing the rest of the client from there, but while digging through the bundle I found that the levels themselves were already embedded directly in the app.
+```text
+Function 51317 'updateLevelProgressUrl'
+0008 GetByIdShort               r6, r0, #105='concat'
+000d LoadConstStringLongIndex   r8,  #67662='/levels/'
+0013 LoadConstStringLongIndex   r10, #67700='/progress/'
+0019 LoadConstString            r12, #28326=''
+001d LoadParam                  r7, 3
+0020 LoadParam                  r9, 2
+0023 LoadParam                  r11, 1
+0026 Call                       r0, r6, 6
+002a Ret                        r0
+```
+
+Which could be reconstructed into something much more recognizable:
+
+```js
+function updateLevelProgressUrl(baseUrl, levelType, levelId) {
+  return `${baseUrl}/progress/${levelType}/levels/${levelId}`;
+}
+```
+
+I could have kept reconstructing the rest of the Word Challenge client this way (or get Claude to do it for me), but while digging through the bundle I found that the levels themselves were already embedded directly in the app.
 
 ## So, Where Are the Answers?
 
-Unfortunately, "embedded directly in the app" didn't mean a nice JSON file in the APK. Rather, the level definitions had been compiled into the Hermes bundle along with the rest of the JavaScript.
+Unfortunately "embedded directly in the app" didn't mean a nice JSON file in the APK. Rather the level definitions had been compiled into the Hermes bundle along with the rest of the JavaScript.
 
 Each level was stored as a tiny Metro module that reconstructed an object from Hermes' serialized object and array buffers. For example, level 49 compiled down to just a handful of instructions:
-
 ```text
 Function 11700
 
@@ -56,9 +117,7 @@ Function 11700
 0021 LoadConstUndefined r0
 0023 Ret r0
 ```
-
 The first instruction creates an object using shape 2847, which maps to the following fields:
-
 ```text
 id
 length
@@ -66,9 +125,7 @@ width
 letters
 word_placements
 ```
-
 The values for that object were stored separately in Hermes' value buffer. Resolving offset `986522` gave:
-
 ```text
 49
 4
@@ -76,18 +133,14 @@ The values for that object were stored separately in Hermes' value buffer. Resol
 BOWED
 undefined
 ```
-
 The `word_placements` field starts out undefined because the next instruction creates it as a separate array. Resolving the array buffer at `986541` gave:
-
 ```text
 2,1,H,BOWED
 2,1,V,BED
 4,0,V,OWED
 0,2,H,OWE
 ```
-
 Putting all of these back together gives the original level object:
-
 ```json
 {
   "id": 49,
@@ -104,33 +157,14 @@ Putting all of these back together gives the original level object:
 ```
 
 Those placement strings were basically the solution to the puzzle written out as coordinates, direction, and the word itself. Now the only challenge left was to dump the other 3500ish levels from the bundle...
-
 ## Extracting the Levels
+Doing one level manually was a good way to prove the concept, but that clearly wasn't feasible for thousands of levels. Luckily, every level followed essentially the same structure with the `word_placements` array being reconstructed from Hermes' serialized buffers.
 
-Doing one level manually was a good way to prove the concept, but that clearly wasn't feasible for thousands of levels. Luckily, every level followed essentially the same structure, with the `word_placements` array being reconstructed from Hermes' serialized buffers.
+That made the extraction mostly a matter of automating what I had just done by hand. I wrote a small script around the output from hermes-dec that walked through the relevant Metro modules, found the object and array buffer references, resolved their values, and dumped the reconstructed levels into a JSON file.
 
-That made the extraction mostly a matter of automating what I had just done by hand. I wrote a Python script around the hermes-dec output that walked the relevant Metro modules, identified their object and array buffer references, resolved the serialized Hermes values, and reconstructed each level into JSON.
+If you want the raw level data, you can check it out [here](https://cdn.elliott.diy/levels.json).
 
-For each level I ended up with the level ID, dimensions, available letters, and the raw `word_placements`. Since `word_placements` already contained the actual answers, I now had everything I needed to turn the extracted data into a solver.
-
+For each level I ended up with the level ID, dimensions, letters available and the raw word placements. Since word_placements had the actual words inside them
 ## Turning It Into a Solver
-
-Once I had the raw level data, all that was left was the arts and crafts bit of turning it into an actual solver. The result is a small web app that lets you select a level and looks up the solution from the extracted data.
-
-The only catch is that the level data is frozen to the day I extracted it. So, if you're some mad lad who has already completed all 3500ish levels, the solver won't know about anything added after that.
-
-Anyway, if you want to give it a shot, the solver is below. There's also a [separate page for it](/projects/tims-solver/) if you want to bookmark it.
-
-<TimHortonsSolver />
-
-## That's About It
-
-This wasn't a particularly deep or complex reverse engineering project, but it was a fun little way to mess with Hermes and Metro and pick up some new skills.
-
-I'd done some iOS reverse engineering work over the summer for an employer, so I was actually kind of hoping the IPA would give me an excuse to use some of that again. Unfortunately, it turned out to be nearly identical to the Android version apart from a different bundle format and Hermes version.
-
-If you're planning on actually using this to cheat your way through all 3500ish levels, you're kind of insane. Clicking through that many puzzles manually would probably take longer than just getting good at word games.
-
-<small>
-    Not affiliated with Tim Hortons or Uken. This write-up is limited to client-side analysis of the app. All trademarks and game assets belong to their respective owners.
-</small>
+TBD
+<TimHortonsSolver></TimHortonsSolver>
