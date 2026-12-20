@@ -14,7 +14,7 @@ A simple OSINT tool for geolocating Windows 11 screenshots using weather and loc
 
 ## Background
 
-I built Weather2Geo after noticing how often the Windows weather widget and taskbar clock appear in screenshots and wondered if you could figure out where the screenshot was taken based on just that.
+I built Weather2Geo after noticing how often the Windows weather widget and taskbar clock appear in screenshots and wondered if you could figure out where the screenshot was taken based on just that. It is required that the screenshot was taken within the last hour as the project does not currently support historical weather data.
 
 Weather2Geo pulls live data from the same API as Windows 11 and uses the weather conditions, temp and local time to narrow down the possible locations the screenshot could have been taken. It then clusters the results based on distance as it can give better information about the likely location.
 
