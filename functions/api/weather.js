@@ -10,7 +10,7 @@ async function query(points) {
     url.search = new URLSearchParams({
         apikey: PUBLIC_MSN_API_KEY, latLongList: points.join('|'), units: 'C', locale: 'en-ca', wrapOData: 'false',
     })
-    const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(15000) })
+    const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(15000) })
     if (!response.ok) {
         return {
             results: [], missing: points, error: `MSN HTTP ${response.status}`,
