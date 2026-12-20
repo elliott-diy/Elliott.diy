@@ -5,7 +5,6 @@ import robotsTxt from 'astro-robots-txt'
 import tailwind from '@tailwindcss/vite'
 import { satteri } from '@astrojs/markdown-satteri'
 import { hastPlugins, mdastPlugins } from './src/plugins/markdown.ts'
-import { onRequest as weather } from './functions/api/weather.js'
 
 
 // https://astro.build/config

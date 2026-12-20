@@ -8,14 +8,16 @@ repo: 'https://github.com/elliott-diy/Weather2Geo'
 
 import Weather2Geo from '../../components/projects/weather2geo/Weather2Geo.astro'
 
-Find cities where the current weather and local time match a recent screenshot.
+A simple OSINT tool for geolocating screenshots using weather and local time data.
 
 <Weather2Geo />
 
-## How it started
+## Background
 
-I kept seeing people on Telegram brag about their opsec while posting screenshots with the Windows weather widget and clock in full view.
+I built Weather2Geo after noticing how often the Windows weather widget and taskbar clock appear in screenshots and wondered if you could figure out where the screenshot was taken based on just that.
 
-I built Weather2Geo to see how far those two clues could narrow things down. It checks thousands of cities against MSN Weather, the same source the widget uses.
+Weather2Geo pulls live data from MSN Weather and uses the weather conditions, temp and local time to narrow down the possible locations the screenshot could have been taken. It then clusters the results based on distance as it can give better information about the likely location.
 
-Somehow, Weather2Geo ended up on the front page of Hacker News.
+The original Python CLI version is available on [GitHub](https://github.com/elliott-diy/Weather2Geo). It has a few more configuration options and granularity but uses a slower search method. For most users the web version is easier to use and faster, but if you want to run it locally or want to customize the cities db you probably want to use the CLI version.
+
+Big thanks to [@CJ](https://cjcate.com) for help with the math around the clustering and distance calculations!
