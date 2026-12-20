@@ -100,8 +100,54 @@ function conditionWeight(observed, requested, fuzzy = false) {
 
 function matchWeight({ temp, cap }, query) {
   const value = query.unit === 'F' ? temp * 1.8 + 32 : temp
-  const temperatureMatches = query.temp === '' || Math.abs(value - Number(query.temp)) <= Number(query.tolerance) + 1e-9
-  return temperatureMatches ? conditionWeight(cap, query.condition, query.fuzzy) : 0
+  const difference = query.temp === '' ? 0 : Math.abs(value - Number(query.temp))
+  if (query.temp !== '' && !(difference <= Number(query.tolerance) + 1e-9)) return 0
+  const deltaC = query.unit === 'F' ? difference / 1.8 : difference
+  return conditionWeight(cap, query.condition, query.fuzzy) * 0.8 ** deltaC
+}
+
+// Use the nearest matching member to the weighted spherical center as the pin.
+// Maximizing the dot product avoids longitude wraparound and polar issues.
+function centerGroup(group, weights) {
+  if (group.length < 2) return
+  const rad = Math.PI / 180
+  const points = group.map((city) => {
+    const lat = city[4] * rad, lon = city[5] * rad
+    return [Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat)]
+  })
+  const center = [0, 0, 0]
+  for (const [i, point] of points.entries()) {
+    const weight = weights.get(group[i][0])
+    for (let j = 0; j < 3; j++) center[j] += point[j] * weight
+  }
+  const epsilon = Number.EPSILON * Math.hypot(...center) * 8
+  let best = 0, bestDot = -Infinity
+  for (const [i, point] of points.entries()) {
+    const dot = point[0] * center[0] + point[1] * center[1] + point[2] * center[2]
+    if (dot > bestDot + epsilon) {
+      best = i
+      bestDot = dot
+    }
+  }
+  if (best) group.unshift(group.splice(best, 1)[0])
+}
+
+function diversify(groups, scores) {
+  const remaining = [...groups], selected = [], penalized = new Set()
+  const score = (group) => scores.get(group) * (penalized.has(group) ? 0.6 : 1)
+  while (selected.length < 5 && remaining.length) {
+    let best = 0
+    for (let i = 1; i < remaining.length; i++) {
+      if (score(remaining[i]) > score(remaining[best])) best = i
+    }
+    const [group] = remaining.splice(best, 1)
+    selected.push(group)
+    // A single penalty, regardless of how many selected results are nearby.
+    for (const other of remaining) {
+      if (distance(group[0], other[0]) <= 100) penalized.add(other)
+    }
+  }
+  return [...selected, ...remaining]
 }
 
 export function rankMatches(cities, observations, query) {
@@ -111,19 +157,18 @@ export function rankMatches(cities, observations, query) {
     const weight = matchWeight(observations.get(city[0]), query)
     if (!weight) continue
     hits.push(city)
-    // Four decimal places cover every weight after applying the wind modifier.
-    if (query.fuzzy) weights.set(city[0], Math.round(weight * 10_000))
+    weights.set(city[0], weight)
   }
 
   const groups = cluster(hits, Number(query.distance))
-  if (weights.size) {
-    const scores = new Map(groups.map((group) => [
-      group,
-      group.reduce((sum, city) => sum + weights.get(city[0]), 0),
-    ]))
-    groups.sort((a, b) => scores.get(b) - scores.get(a))
-  }
-  return { groups, matchCount: hits.length }
+  // Normalize by square root of size so large groups do not dominate on count alone.
+  const scores = new Map(groups.map((group) => [
+    group,
+    group.reduce((sum, city) => sum + Math.round(weights.get(city[0]) * 10_000), 0) / Math.sqrt(group.length),
+  ]))
+  groups.sort((a, b) => scores.get(b) - scores.get(a))
+  for (const group of groups) centerGroup(group, weights)
+  return { groups: diversify(groups, scores), matchCount: hits.length }
 }
 
 export function distance(a, b) {
