@@ -6,19 +6,13 @@ import tailwind from '@tailwindcss/vite'
 import { satteri } from '@astrojs/markdown-satteri'
 import { hastPlugins, mdastPlugins } from './src/plugins/markdown.ts'
 
-const site = 'https://elliott.diy'
 
 // https://astro.build/config
 export default defineConfig({
-    site,
+    site: 'https://elliott.diy',
     integrations: [mdx(), sitemap(), robotsTxt()],
     vite: {
         plugins: [tailwind()],
-        server: {
-            proxy: {
-                '^/api/weather([?]|$)': { target: site, changeOrigin: true },
-            },
-        },
     },
     markdown: {
         // Video embeds + heading permalinks for .md and .mdx (see src/plugins/markdown.ts)

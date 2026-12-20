@@ -1,5 +1,3 @@
-import { conditionWeight } from './conditions.mjs'
-
 const normalize = (s) => s.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
 const clocks = new Map()
 export function localTime(zone, at) {
@@ -31,6 +29,73 @@ export function candidates(data, { country, hour, city, minute = '' }, at) {
       (minute === '' || times[z]?.slice(3,5) === String(minute).padStart(2,'0')) &&
       (!needle || normalize(name).includes(needle)),
   )
+}
+
+const pairKey = (a, b) => a < b ? `${a}|${b}` : `${b}|${a}`
+
+const similar = new Set([
+  ['clear', 'sunny'],
+  ['mostly clear', 'mostly sunny'],
+  ['partly cloudy', 'partly sunny'],
+  ['cloudy', 'overcast'],
+  ['drizzle', 'light rain'],
+  ['light rain', 'light rain showers'],
+  ['rain', 'rain showers'],
+  ['heavy rain', 'heavy rain showers'],
+  ['light snow', 'light snow showers'],
+  ['snow', 'snow showers'],
+  ['heavy snow', 'heavy snow showers'],
+  ['light rain and snow', 'light rain and snow showers'],
+  ['rain and snow', 'rain and snow showers'],
+  ['fog', 'mist'],
+  ['thunderstorms', 'thundershowers'],
+].map(([a, b]) => pairKey(a, b)))
+
+const adjacent = new Set([
+  ['light rain', 'rain'],
+  ['light rain showers', 'rain showers'],
+  ['rain', 'heavy rain'],
+  ['rain showers', 'heavy rain showers'],
+  ['light snow', 'snow'],
+  ['light snow showers', 'snow showers'],
+  ['snow', 'heavy snow'],
+  ['snow showers', 'heavy snow showers'],
+  ['light rain and snow', 'rain and snow'],
+  ['thunderstorms', 'heavy rain'],
+  ['thunderstorms', 'rain showers'],
+].map(([a, b]) => pairKey(a, b)))
+
+const cloudCoverage = new Map([
+  ['clear', 'sunny'],
+  ['mostly clear', 'mostly sunny'],
+  ['partly cloudy', 'partly sunny'],
+  ['mostly cloudy'],
+  ['cloudy', 'overcast'],
+].flatMap((group, index) => group.map((condition) => [condition, index])))
+
+const WIND = '/wind'
+
+function conditionWeight(observed, requested, fuzzy = false) {
+  const target = requested.trim().toLowerCase()
+  if (!target) return 1
+  const actual = observed.trim().toLowerCase()
+  if (actual === target) return 1
+  if (!fuzzy) return 0
+
+  const actualWind = actual.endsWith(WIND)
+  const targetWind = target.endsWith(WIND)
+  const a = actualWind ? actual.slice(0, -WIND.length) : actual
+  const b = targetWind ? target.slice(0, -WIND.length) : target
+  if (!a || !b) return 0
+  const modifier = actualWind === targetWind ? 1 : 0.75
+
+  if (a === b) return modifier
+  const pair = pairKey(a, b)
+  if (similar.has(pair)) return 0.85 * modifier
+  if (adjacent.has(pair) || Math.abs(cloudCoverage.get(a) - cloudCoverage.get(b)) === 1) {
+    return 0.60 * modifier
+  }
+  return 0
 }
 
 function matchWeight({ temp, cap }, query) {
