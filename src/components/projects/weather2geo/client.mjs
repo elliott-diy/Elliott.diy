@@ -1,5 +1,5 @@
 import { scan } from './scan.mjs'
-import { candidates, cluster, localTime, matches } from './search.mjs'
+import { candidates, localTime, rankMatches } from './search.mjs'
 import { loadCache, saveCache, TTL } from './cache.mjs'
 import { createMap } from './map.mjs'
 
@@ -129,15 +129,15 @@ async function mount(root, life) {
   function render() {
     checked = scope.filter((c) => observations.has(c[0]))
     unchecked = scope.filter((c) => !observations.has(c[0]))
-    const hits = checked.filter((c) => matches(observations.get(c[0]), query))
-    groups = cluster(hits, Number(query.distance))
+    const results = rankMatches(checked, observations, query)
+    groups = results.groups
 
     $('[data-scope]').textContent = plural(scope.length, 'possible city', 'possible cities')
     button.disabled = !active && !scope.length
     $('[data-label]').textContent = active ? 'Stop'
       : !scope.length || !checked.length ? 'Find cities'
       : unchecked.length ? 'Continue search' : 'View results'
-    $('[data-title]').textContent = checked.length ? plural(hits.length, 'match', 'matches') : 'Matches'
+    $('[data-title]').textContent = checked.length ? plural(results.matchCount, 'match', 'matches') : 'Matches'
     $('[data-count]').textContent = active || (checked.length && unchecked.length)
       ? count(checked.length) + ' of ' + count(scope.length) + ' checked' : ''
     const list = $('[data-list]')

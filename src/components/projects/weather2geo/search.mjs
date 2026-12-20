@@ -1,3 +1,5 @@
+import { conditionWeight } from './conditions.mjs'
+
 const normalize = (s) => s.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
 const clocks = new Map()
 export function localTime(zone, at) {
@@ -31,12 +33,32 @@ export function candidates(data, { country, hour, city, minute = '' }, at) {
   )
 }
 
-export function matches({ temp, cap }, query) {
+function matchWeight({ temp, cap }, query) {
   const value = query.unit === 'F' ? temp * 1.8 + 32 : temp
-  return (
-    (!query.condition.trim() || cap.trim().toLowerCase() === query.condition.trim().toLowerCase()) &&
-    (query.temp === '' || Math.abs(value - Number(query.temp)) <= Number(query.tolerance) + 1e-9)
-  )
+  const temperatureMatches = query.temp === '' || Math.abs(value - Number(query.temp)) <= Number(query.tolerance) + 1e-9
+  return temperatureMatches ? conditionWeight(cap, query.condition, query.fuzzy) : 0
+}
+
+export function rankMatches(cities, observations, query) {
+  const hits = []
+  const weights = new Map()
+  for (const city of cities) {
+    const weight = matchWeight(observations.get(city[0]), query)
+    if (!weight) continue
+    hits.push(city)
+    // Four decimal places cover every weight after applying the wind modifier.
+    if (query.fuzzy) weights.set(city[0], Math.round(weight * 10_000))
+  }
+
+  const groups = cluster(hits, Number(query.distance))
+  if (weights.size) {
+    const scores = new Map(groups.map((group) => [
+      group,
+      group.reduce((sum, city) => sum + weights.get(city[0]), 0),
+    ]))
+    groups.sort((a, b) => scores.get(b) - scores.get(a))
+  }
+  return { groups, matchCount: hits.length }
 }
 
 export function distance(a, b) {

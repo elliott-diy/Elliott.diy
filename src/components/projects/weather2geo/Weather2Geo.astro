@@ -1,6 +1,15 @@
 ---
 import './style.css'
-const conditions=['Clear','Sunny','Mostly clear','Mostly sunny','Partly sunny','Partly cloudy','Mostly cloudy','Cloudy','Overcast','Light rain','Rain','Rain showers','Drizzle','Thunderstorms','Light snow','Snow','Snow showers','Fog','Haze','Mist','Windy']
+const conditions = [
+  'Clear', 'Sunny', 'Mostly clear', 'Mostly sunny', 'Partly sunny', 'Partly cloudy',
+  'Mostly cloudy', 'Cloudy', 'Overcast', 'Light rain', 'Rain', 'Rain showers',
+  'Drizzle', 'Thunderstorms', 'Light snow', 'Snow', 'Snow showers', 'Fog', 'Haze', 'Mist', 'Windy',
+  'Light rain showers', 'Light rain and snow', 'Light rain/Wind', 'Light snow showers',
+  'Light rain showers/Wind', 'Sunny/Wind', 'Clear/Wind', 'Mostly cloudy/Wind',
+  'Cloudy/Wind', 'Partly cloudy/Wind', 'Heavy rain', 'Rain and snow', 'Rain showers/Wind',
+  'Mostly clear/Wind', 'Mostly sunny/Wind', 'Light rain and snow showers',
+  'Partly sunny/Wind', 'Light snow/Wind', 'Rain/Wind',
+]
 ---
 <weather-two-geo class="w2g">
   <noscript>Enable JavaScript to search the city list.</noscript>
@@ -18,6 +27,7 @@ const conditions=['Clear','Sunny','Mostly clear','Mostly sunny','Partly sunny','
           <label for="w-condition">Condition</label>
           <input name="condition" list="w-conditions" id="w-condition" placeholder="Any condition" maxlength="80"/>
           <datalist id="w-conditions">{conditions.map(c=><option value={c}/>)}</datalist>
+          <label class="w-fuzzy"><input type="checkbox" name="fuzzy" /> Fuzzy matching</label>
         </div>
         <div>
           <label for="w-hour">Local hour</label>
@@ -36,7 +46,7 @@ const conditions=['Clear','Sunny','Mostly clear','Mostly sunny','Partly sunny','
           <div><label for="w-distance">Group within (km)</label><input id="w-distance" name="distance" type="number" min="0" max="500" value="15" required/></div>
           <div><label for="w-minute">Local minute</label><input id="w-minute" name="minute" type="number" min="0" max="59" step="1" placeholder="Any" /></div>
         </div>
-        <p>Use the exact MSN condition. Leave minutes blank unless the screenshot was just taken.</p>
+        <p>Use the MSN condition. Leave minutes blank unless the screenshot was just taken.</p>
       </details>
     </fieldset>
     <div class="w-actions">
