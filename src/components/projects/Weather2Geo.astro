@@ -27,7 +27,7 @@ const conditions = [
           <label for="w-condition">Condition</label>
           <input name="condition" list="w-conditions" id="w-condition" placeholder="Any condition" maxlength="80"/>
           <datalist id="w-conditions">{conditions.map(c=><option value={c}/>)}</datalist>
-          <label class="w-fuzzy"><input type="checkbox" name="fuzzy" /> Fuzzy matching</label>
+          <label class="w-fuzzy"><input type="checkbox" name="fuzzy" /> Fuzzy matching (this will match similar conditions)</label>
         </div>
         <div>
           <label for="w-hour">Local hour</label>
