@@ -1,5 +1,5 @@
 ---
-import './style.css'
+import './weather2geo/style.css'
 const conditions = [
   'Clear', 'Sunny', 'Mostly clear', 'Mostly sunny', 'Partly sunny', 'Partly cloudy',
   'Mostly cloudy', 'Cloudy', 'Overcast', 'Light rain', 'Rain', 'Rain showers',
@@ -46,7 +46,7 @@ const conditions = [
           <div><label for="w-distance">Group within (km)</label><input id="w-distance" name="distance" type="number" min="0" max="500" value="15" required/></div>
           <div><label for="w-minute">Local minute</label><input id="w-minute" name="minute" type="number" min="0" max="59" step="1" placeholder="Any" /></div>
         </div>
-        <p>Use the MSN condition. Leave minutes blank unless the screenshot was just taken.</p>
+        <p>Use the current weather condition from the widget. Leave minutes blank unless the screenshot was just taken.</p>
       </details>
     </fieldset>
     <div class="w-actions">
@@ -79,8 +79,7 @@ const conditions = [
     </div>
     <details class="w-checked" hidden><summary data-checked></summary><div data-all></div><div class="w-pagination" data-all-pages hidden><button type="button" data-all-prev>← Previous</button><span data-all-page></span><button type="button" data-show>Next →</button></div></details>
   </section>
-  <footer>MSN Weather · Cached on this device for 15 minutes</footer>
 </weather-two-geo>
 <script>
-  import './client.mjs'
+  import './weather2geo/client.mjs'
 </script>
