@@ -2,6 +2,7 @@ import { scan } from './scan.mjs'
 import { candidates, localTime, rankMatches } from './search.mjs'
 import { loadCache, saveCache, TTL } from './cache.mjs'
 import { createMap } from './map.mjs'
+import { track } from '../../../scripts/analytics'
 
 const PAGE_SIZE = 5
 
@@ -214,6 +215,7 @@ async function mount(root, life) {
       return
     }
     refresh()
+    if (scope.length) track('weather2geo-search')
     if (!unchecked.length) {
       $('.w-results').scrollIntoView({ block: 'nearest' })
       return
