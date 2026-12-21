@@ -1,14 +1,19 @@
 ---
 title: 'Timbit Tomfoolery: Reverse Engineering the Tim Hortons Word Challenge'
-description: 'TBF'
+description: 'Reverse engineering the Tim Hortons Word Challenge, extracting thousands of levels from a Hermes bundle, and turning them into a solver.'
 pubDate: 'September 13, 2026'
 tags: ['reverse-engineering', 'research', 'security']
+heroImage: './images/tims.jpg'
 heroImageAlt: 'Tim Hortons Word Challenge reverse engineering write-up cover image'
 ---
 import TimHortonsSolver from '../../components/projects/TimHortonsSolver.astro'
 
-## Intro
-TBD
+## How This Got Out of Hand
+
+I'm really bad at word games. I'm also very competitive, which became a problem when my friends started playing the Tim Hortons Word Challenge and getting free coffee before me. I could've spent some time actually getting better at the game, but that sounded pretty boring. So instead, I decided to reverse engineer it and write a solver.
+
+If you just want the solver and don't care about the reverse engineering part, it has its [own project page](/projects/tims-solver/), or you can [skip to it below](#turning-it-into-a-solver).
+
 ## Finding the Word Challenge API
 
 One of the first things I usually do when reverse engineering a mobile app is spin up Proxyman and see what the app is sending and receiving. A fresh launch of the app and playing a single level of the Word Challenge immediately revealed three endpoints the game was hitting.
