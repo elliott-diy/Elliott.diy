@@ -17,20 +17,20 @@ const conditions = [
     <fieldset disabled>
       <div class="w-fields">
         <div>
-          <label for="w-temp">Temperature</label>
+          <label for="w-temp" title="Enter the temperature shown in the weather widget, not the feels-like temperature. Leave blank to match any temperature.">Temperature</label>
           <div class="w-unit">
             <input id="w-temp" name="temp" type="number" placeholder="Any" step="any" min="-250" max="400" />
             <select name="unit" aria-label="Temperature unit"><option value="C">°C</option><option value="F">°F</option></select>
           </div>
         </div>
         <div>
-          <label for="w-condition">Condition</label>
+          <label for="w-condition" title="Enter the weather condition shown in the widget. Leave blank to match any condition.">Condition</label>
           <input name="condition" list="w-conditions" id="w-condition" placeholder="Any condition" maxlength="80"/>
           <datalist id="w-conditions">{conditions.map(c=><option value={c}/>)}</datalist>
-          <label class="w-fuzzy"><input type="checkbox" name="fuzzy" /> Fuzzy matching (this will match similar conditions)</label>
+          <label class="w-fuzzy" title="Include similar weather conditions, such as Sunny and Mostly sunny, to account for changes in weather."><input type="checkbox" name="fuzzy" /> Fuzzy matching</label>
         </div>
         <div>
-          <label for="w-hour">Local hour</label>
+          <label for="w-hour" title="Select the hour shown on the screenshot's taskbar clock using 24-hour time, not your own local time.">Local hour</label>
           <select name="hour" id="w-hour" required>{Array.from({length:24},(_,i)=>String(i).padStart(2,'0')).map(h=><option value={h}>{h}:00 – {h}:59</option>)}</select>
         </div>
         <div>
@@ -41,12 +41,23 @@ const conditions = [
       <details class="w-options">
         <summary>Search options <span data-options></span></summary>
         <div class="w-fields">
-          <div><label for="w-tol">Tolerance (±)</label><input id="w-tol" name="tolerance" type="number" min="0" max="1000" step="any" value="1" required/></div>
-          <div><label for="w-city">City contains</label><input id="w-city" name="city" placeholder="Any name" maxlength="100" /></div>
-          <div><label for="w-distance">Group within (km)</label><input id="w-distance" name="distance" type="number" min="0" max="500" value="15" required/></div>
-          <div><label for="w-minute">Local minute</label><input id="w-minute" name="minute" type="number" min="0" max="59" step="1" placeholder="Any" /></div>
+          <div>
+            <label for="w-tol" title="Allow for differences in temperature since the screenshot was taken. For example, 10°C with a tolerance of 1 matches 9–11°C.">Tolerance (±)</label>
+            <input id="w-tol" name="tolerance" type="number" min="0" max="1000" step="any" value="1" required/>
+          </div>
+          <div>
+            <label for="w-city">City contains</label>
+            <input id="w-city" name="city" placeholder="Any name" maxlength="100" />
+          </div>
+          <div>
+            <label for="w-distance" title="Group nearby matching cities based on distance. Areas with several nearby matches may be more likely locations.">Group within (km)</label>
+            <input id="w-distance" name="distance" type="number" min="0" max="500" value="15" required/>
+          </div>
+          <div>
+            <label for="w-minute" title="Enter the minute shown on the taskbar clock to further narrow down possible time zones. Only use this if the screenshot was just taken.">Local minute</label>
+            <input id="w-minute" name="minute" type="number" min="0" max="59" step="1" placeholder="Any" />
+          </div>
         </div>
-        <p>Use the current weather condition from the widget. Leave minutes blank unless the screenshot was just taken.</p>
       </details>
     </fieldset>
     <div class="w-actions">

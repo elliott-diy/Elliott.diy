@@ -425,6 +425,23 @@
 
 .w2g :is(.w-place,.w-reading) small {line-height:1.4;}
 
+.w2g label[title]:not(.w-fuzzy) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.w2g label[title]::after {
+  content: 'ⓘ';
+  opacity: 0.5;
+  font-size: 12px;
+  cursor: help;
+}
+
+.w2g .w-fuzzy[title]::after {
+  margin-left: 4px;
+}
+
 /* Compact result pages and interactive, locally rendered map. */
 .w2g .w-map {background:var(--water);touch-action:none;cursor:grab;aspect-ratio:2.4;}
 .w2g .w-map.dragging {cursor:grabbing;}
