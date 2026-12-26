@@ -1,4 +1,5 @@
-import dataUrl from './challenges.json?url'
+import dataUrl from './challenges.dat?url'
+import { decodeChallenges } from './challenge-data.mjs'
 import { findChallenges, getBoard, getWords, type Challenge } from './solver'
 import { track } from '../../../scripts/analytics'
 
@@ -34,7 +35,7 @@ function loadChallenges() {
     return dataRequest ??= fetch(dataUrl)
         .then(response => {
             if (!response.ok) throw new Error('Unable to load challenges')
-            return response.json() as Promise<Challenge[]>
+            return response.text().then(decodeChallenges)
         })
         .catch(error => {
             dataRequest = undefined
