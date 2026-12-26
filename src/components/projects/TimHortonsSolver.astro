@@ -1,5 +1,6 @@
 ---
-import challenges from './tim-hortons/challenges.json'
+import packedChallenges from './tim-hortons/challenges.dat?raw'
+import { decodeChallenges } from './tim-hortons/challenge-data.mjs'
 import { getBoard, getWords } from './tim-hortons/solver'
 import './tim-hortons/solver.css'
 
@@ -8,6 +9,7 @@ interface Props {
 }
 
 const { initialLevel = 1 } = Astro.props
+const challenges = await decodeChallenges(packedChallenges)
 const challenge = challenges.find(({ id }) => id === initialLevel) ?? challenges[0]
 const board = getBoard(challenge)
 const words = getWords(challenge)
