@@ -8,18 +8,17 @@ export type Hashquine = {
     bytes: number
     dimensions: string
     kind: 'image' | 'video'
-    /** Optional safe, downscaled preview; the download always uses filename. */
-    preview?: string
-    /** Optional pixel crop showing the rendered hash in large images. */
-    hashDetail?: string
-    previewNote?: string
+    /** Warning shown before the browser is allowed to load the original. */
+    renderWarning: string
+    /** Native-resolution bottom-right region, viewed using CSS on the original image. */
+    hashZoom?: { imageWidth: number; width: number; height: number }
     duration?: string
 }
 
 export const assetRoot = '/hashquines/'
 
 // Keep the digest and byte count tied to the exact, unmodified download.
-// Image previews and video posters are separate assets and are not hashquines.
+// The gallery renders these original files directly, without substitute assets.
 export const hashquines: Hashquine[] = [
     {
         id: 'webp',
@@ -31,9 +30,8 @@ export const hashquines: Hashquine[] = [
         bytes: 221040,
         dimensions: '16,384 × 16,384',
         kind: 'image',
-        preview: 'webp-overview.png',
-        hashDetail: 'webp-hash.png',
-        previewNote: 'The original is 268 MP and may exceed some browser image limits. The image views are decoded previews; download the unchanged WebP to verify it.',
+        hashZoom: { imageWidth: 16384, width: 584, height: 64 },
+        renderWarning: 'This 268 MP image can use over 1 GB of memory, may freeze a browser during decoding, and may not render on mobile devices. A desktop browser is recommended.',
     },
     {
         id: 'svg',
@@ -45,6 +43,7 @@ export const hashquines: Hashquine[] = [
         bytes: 552421,
         dimensions: '408 × 220',
         kind: 'image',
+        renderWarning: 'Rendering the original SVG requires intensive CSS calculations and browser support for modern CSS features. It may be slow or display incorrectly in some browsers.',
     },
     {
         id: 'mp4',
@@ -57,7 +56,6 @@ export const hashquines: Hashquine[] = [
         dimensions: '320 × 288',
         kind: 'video',
         duration: '3 seconds',
-        preview: 'mp4-poster.png',
-        previewNote: 'The poster is a frame decoded from the original video. Download the unchanged MP4 to verify its SHA-256.',
+        renderWarning: 'This video contains 14,206 frames in three seconds. Playback of the original can be CPU-intensive or unsupported by some players.',
     },
 ]
