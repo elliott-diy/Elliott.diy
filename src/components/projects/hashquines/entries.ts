@@ -31,7 +31,7 @@ export const hashquines: Hashquine[] = [
         dimensions: '16,384 × 16,384',
         kind: 'image',
         hashZoom: { imageWidth: 16384, width: 584, height: 64 },
-        renderWarning: 'The image is 268 MP and can use over 1 GB of memory. It may freeze or fail to render on mobile.',
+        renderWarning: 'Memory intensive; may freeze or fail to render on mobile.',
     },
     {
         id: 'svg',
@@ -43,7 +43,7 @@ export const hashquines: Hashquine[] = [
         bytes: 552421,
         dimensions: '408 × 220',
         kind: 'image',
-        renderWarning: 'Requires modern CSS support and can be slow to render.',
+        renderWarning: 'Requires modern CSS support.',
     },
     {
         id: 'mp4',
@@ -56,6 +56,6 @@ export const hashquines: Hashquine[] = [
         dimensions: '320 × 288',
         kind: 'video',
         duration: '3 seconds',
-        renderWarning: 'The video contains 14,206 frames and may be CPU-intensive or unsupported by some players.',
+        renderWarning: 'Playback can be CPU-intensive and may not work in all browsers.',
     },
 ]

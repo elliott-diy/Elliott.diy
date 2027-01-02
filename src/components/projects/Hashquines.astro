@@ -5,11 +5,6 @@ import { assetRoot, hashquines } from './hashquines/entries'
 
 const button = 'inline-flex items-center gap-1.5 rounded-md border border-neutral-300/80 px-2.5 py-1.5 text-xs text-neutral-600 transition-colors hover:bg-neutral-100/70 dark:border-neutral-600/80 dark:text-neutral-300 dark:hover:bg-neutral-700/30 cursor-pointer disabled:opacity-50 disabled:cursor-default'
 
-function formatSize(bytes: number) {
-    return bytes >= 1024 * 1024
-        ? `${(bytes / (1024 * 1024)).toFixed(2)} MiB`
-        : `${(bytes / 1024).toFixed(1)} KiB`
-}
 ---
 
 <div class="hashquines">
@@ -19,12 +14,9 @@ function formatSize(bytes: number) {
             <section id={item.id} aria-labelledby={`${item.id}-title`} data-hashquine>
                 <h2 id={`${item.id}-title`}>{item.format}<a href={`#${item.id}`} class="heading-anchor" aria-label={`Link to ${item.format}`}></a></h2>
                 <p>{item.description}</p>
-                <p class="text-sm text-neutral-500 dark:text-neutral-400">{item.dimensions} px · {formatSize(item.bytes)}{item.duration && ` · ${item.duration}`}</p>
-
-                <p class="mb-1 text-sm font-semibold">SHA-256</p>
                 <pre class="hash-value bg-neutral-100 dark:bg-neutral-700/50"><code class="digest-value select-all">{item.sha256}</code></pre>
 
-                <p class="text-sm text-neutral-500 dark:text-neutral-400">{item.renderWarning}</p>
+                <p class="mb-2 text-sm text-neutral-500 dark:text-neutral-400">{item.renderWarning}</p>
                 <div class="flex flex-wrap items-center gap-2">
                     <span data-render-gate>
                         <button type="button" class={button} data-render-original aria-controls={`${item.id}-rendered`}>

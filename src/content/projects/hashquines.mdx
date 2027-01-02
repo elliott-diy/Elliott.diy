@@ -8,14 +8,16 @@ repo: 'https://github.com/elliott-diy/sha256-hashquines'
 
 import Hashquines from '../../components/projects/Hashquines.astro'
 
-A hashquine is a file that displays its own cryptographic hash when rendered. These are a few of my experiments with SHA-256 across different file formats.
+A hashquine is a file that displays its own SHA-256 hash when rendered.
 
 <Hashquines />
 
-## Verification
-
-Download the original file and check that its SHA-256 hash matches the one it displays.
-
-- Linux: `sha256sum hashme.webp`
-- macOS: `shasum -a 256 hashme.webp`
-- Windows (PowerShell): `Get-FileHash hashme.webp -Algorithm SHA256`
+<details class="mt-8">
+    <summary class="cursor-pointer text-sm">Verify a hashquine</summary>
+    <p>Download the file and compare its hash to the displayed hash (replace the filename as needed).</p>
+    <ul>
+        <li>Linux: <code>sha256sum hashme.webp</code></li>
+        <li>macOS: <code>shasum -a 256 hashme.webp</code></li>
+        <li>Windows: <code>Get-FileHash hashme.webp -Algorithm SHA256</code></li>
+    </ul>
+</details>
